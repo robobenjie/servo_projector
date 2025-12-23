@@ -18,24 +18,52 @@ ota:
 # Enable web server for browser control
 web_server:
   port: 80
+  css_url: ""
+  js_url: ""
 
 wifi:
-  #ssid: "Moonshine"
-  #password: "Magical921"
-  ssid: "paperairplane"
-  password: "folditup"
+  ssid: "Moonshine"
+  password: "Magical921"
+  #ssid: "paperairplane"
+  #password: "folditup"
 
   # Enable fallback hotspot in case wifi connection fails
   ap:
     ssid: "Projector-Flap"
     password: "12345678"
 
-# Servo configuration
+# Output configuration
 output:
+  # Built-in LED for WiFi status
+  - platform: gpio
+    pin: GPIO2
+    inverted: true
+    id: led_output
+
+  # Servo PWM
   - platform: ledc
     pin: GPIO18
     id: servo_pwm
     frequency: 50 Hz
+
+light:
+  - platform: binary
+    name: "Status LED"
+    output: led_output
+    id: status_light
+    internal: true
+
+# Turn LED on when WiFi connected
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - light.turn_off: status_light
+          else:
+            - light.turn_on: status_light
 
 # Simple open/close buttons
 button:
