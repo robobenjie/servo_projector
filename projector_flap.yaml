@@ -9,8 +9,8 @@ esp32:
 # Enable logging
 logger:
 
-# Enable Home Assistant API (optional for now)
-api:
+# Home Assistant API disabled - was causing 15-minute reboots
+# api:
 
 ota:
   platform: esphome
@@ -22,10 +22,13 @@ web_server:
   js_url: ""
 
 wifi:
-  ssid: "Moonshine"
-  password: "Magical921"
-  #ssid: "paperairplane"
-  #password: "folditup"
+  networks:
+    - ssid: "Moonshine"
+      password: "Magical921"
+    - ssid: "paperairplane"
+      password: "folditup"
+    - ssid: "ATT2rbJ5lr"
+      password: "5%b9gje+26xm"
 
   # Enable fallback hotspot in case wifi connection fails
   ap:
@@ -45,6 +48,7 @@ output:
     pin: GPIO18
     id: servo_pwm
     frequency: 50 Hz
+    zero_means_zero: true
 
 light:
   - platform: binary
@@ -53,9 +57,16 @@ light:
     id: status_light
     internal: true
 
-# Turn LED on when WiFi connected
+# Track servo position
+globals:
+  - id: servo_position
+    type: float
+    restore_value: yes
+    initial_value: '2.5'
+
+# Turn LED on when WiFi connected, and keep servo position
 interval:
-  - interval: 1s
+  - interval: 5s
     then:
       - if:
           condition:
@@ -64,12 +75,22 @@ interval:
             - light.turn_off: status_light
           else:
             - light.turn_on: status_light
+      # Refresh servo position to prevent timeout
+      - output.set_level:
+          id: servo_pwm
+          level: !lambda 'return id(servo_position) / 100.0;'
+      - logger.log:
+          format: "Servo refresh: %.1f%%"
+          args: [ 'id(servo_position)' ]
 
 # Simple open/close buttons
 button:
   - platform: template
     name: "Open"
     on_press:
+      - globals.set:
+          id: servo_position
+          value: '12.5'
       - output.set_level:
           id: servo_pwm
           level: 12.5%
@@ -77,6 +98,9 @@ button:
   - platform: template
     name: "Close"
     on_press:
+      - globals.set:
+          id: servo_position
+          value: '2.5'
       - output.set_level:
           id: servo_pwm
           level: 2.5%
